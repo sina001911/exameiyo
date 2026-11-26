@@ -15,7 +15,8 @@ import PublishExamDialog from '@/components/exam/PublishExamDialog.vue'
 import JoinExamDialog from '@/components/exam/JoinExamDialog.vue'
 import LaunchExamDialog from '@/components/exam/LaunchExamDialog.vue'
 import AiConfigNotice from '@/components/common/AiConfigNotice.vue'
-import { SparklesIcon, ArrowDownTrayIcon, CheckCircleIcon, ShareIcon } from '@heroicons/vue/24/outline'
+import { SparklesIcon, ArrowDownTrayIcon, CheckCircleIcon, ShareIcon, DocumentTextIcon } from '@heroicons/vue/24/outline'
+import { printToPdf } from '@/utils/pdfExport'
 
 const examStore = useExamStore()
 const configStore = useConfigStore()
@@ -28,6 +29,7 @@ const exportFilePath = ref('')
 const exporting = ref(false)
 const exportingXlsx = ref(false)
 const exportingWord = ref(false)
+const exportingPdf = ref(false)
 const showPublish = ref(false)
 const showJoin = ref(false)
 const showLaunch = ref(false)
@@ -161,6 +163,16 @@ async function handleExportXlsx() {
       await api.exportXlsx(examStore.questions, undefined, defaultName)
     }
   } catch (e: any) { exportError.value = e.message || String(e) } finally { exportingXlsx.value = false }
+}
+
+async function handleExportPdf() {
+  exportingPdf.value = true
+  try {
+    await printToPdf(examStore.questions, i18n.locale, paperTitle.value)
+    exportSuccess.value = i18n.t('previewExportSaved')
+  } catch (e: any) {
+    exportError.value = e.message === 'popup_blocked' ? 'لطفاً اجازه popup بدهید' : e.message || String(e)
+  } finally { exportingPdf.value = false }
 }
 
 async function handleShare() {
@@ -297,6 +309,9 @@ async function handleShare() {
           </button>
           <button class="btn-tonal text-sm" :disabled="exportingWord" @click="handleExportWord">
             <ArrowDownTrayIcon class="w-4 h-4" /> {{ exportingWord ? '...' : 'Word' }}
+          </button>
+          <button class="btn-tonal text-sm" :disabled="exportingPdf" @click="handleExportPdf">
+            <DocumentTextIcon class="w-4 h-4" /> {{ exportingPdf ? '...' : 'PDF' }}
           </button>
           <button class="btn-filled text-sm" :disabled="exportingXlsx" @click="handleExportXlsx">
             <ArrowDownTrayIcon class="w-4 h-4" /> {{ exportingXlsx ? '...' : 'XLSX' }}

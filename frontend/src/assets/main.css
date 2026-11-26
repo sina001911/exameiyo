@@ -258,6 +258,19 @@
   }
 
   input, select, textarea, button { font-family: inherit; }
+
+  /* ===== RTL Enhancements ===== */
+  [dir='rtl'] body { direction: rtl; text-align: right; }
+  [dir='rtl'] .text-left { text-align: left; }
+  [dir='rtl'] .text-right { text-align: right; }
+  [dir='rtl'] .markdown-body ul,
+  [dir='rtl'] .markdown-body ol { padding-right: 1.35em; padding-left: 0; }
+  [dir='rtl'] .markdown-body blockquote { border-right: 3px solid rgb(var(--md-primary) / 0.5); border-left: none; padding-right: 0.9em; padding-left: 0; }
+  [dir='rtl'] .markdown-body .task-list-item { margin-right: -1.15em; margin-left: 0; }
+  [dir='rtl'] .markdown-body .task-list-item-checkbox { margin-left: 0.45em; margin-right: 0; }
+  [dir='rtl'] .markdown-body pre { direction: ltr; text-align: left; }
+  [dir='rtl'] .markdown-body li > ul,
+  [dir='rtl'] .markdown-body li > ol { margin-right: 1.35em; margin-left: 0; }
 }
 
 /* ===== Material You Components ===== */
