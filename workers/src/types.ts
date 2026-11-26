@@ -218,6 +218,7 @@ export interface PublishExamRequest {
   startAt: number
   endAt: number
   durationMinutes: number
+  negativeScore?: number
 }
 
 export interface PublishExamResponse {
@@ -243,6 +244,7 @@ export interface StoredExam {
   createdAt: number
   adminTokenHash: string
   suspended?: number
+  negativeScore?: number
 }
 
 export interface SubmitExamRequest {

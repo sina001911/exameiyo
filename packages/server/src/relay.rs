@@ -98,7 +98,8 @@ pub fn init_db(path: &str) -> Result<RelayState, String> {
           duration_minutes INTEGER NOT NULL,
           created_at INTEGER NOT NULL,
           admin_token_hash TEXT NOT NULL,
-          suspended INTEGER NOT NULL DEFAULT 0
+          suspended INTEGER NOT NULL DEFAULT 0,
+          negative_score REAL NOT NULL DEFAULT 0
         );
         CREATE TABLE IF NOT EXISTS results (
           id TEXT PRIMARY KEY,
@@ -138,6 +139,11 @@ pub fn init_db(path: &str) -> Result<RelayState, String> {
         );",
     )
     .map_err(|e| e.to_string())?;
+    // Existing databases predate negative marking; add the column if absent.
+    let _ = conn.execute(
+        "ALTER TABLE exams ADD COLUMN negative_score REAL NOT NULL DEFAULT 0",
+        [],
+    );
     Ok(RelayState {
         conn: Mutex::new(conn),
     })
@@ -169,12 +175,13 @@ struct StoredExam {
     created_at: i64,
     admin_token_hash: String,
     suspended: i64,
+    negative_score: f64,
 }
 
 fn read_exam(conn: &Connection, code: &str) -> Result<Option<StoredExam>, Err> {
     let row = conn
         .query_row(
-            "SELECT title, questions, start_at, end_at, duration_minutes, created_at, admin_token_hash, suspended FROM exams WHERE code = ?1",
+            "SELECT title, questions, start_at, end_at, duration_minutes, created_at, admin_token_hash, suspended, negative_score FROM exams WHERE code = ?1",
             params![code],
             |r| {
                 Ok((
@@ -186,11 +193,12 @@ fn read_exam(conn: &Connection, code: &str) -> Result<Option<StoredExam>, Err> {
                     r.get::<_, i64>(5)?,
                     r.get::<_, String>(6)?,
                     r.get::<_, i64>(7)?,
+                    r.get::<_, f64>(8)?,
                 ))
             },
         )
         .ok();
-    let Some((title, questions, start_at, end_at, duration_minutes, created_at, admin_token_hash, suspended)) = row else {
+    let Some((title, questions, start_at, end_at, duration_minutes, created_at, admin_token_hash, suspended, negative_score)) = row else {
         return Ok(None);
     };
     if now_ms() - created_at > MAX_AGE_MS {
@@ -211,6 +219,7 @@ fn read_exam(conn: &Connection, code: &str) -> Result<Option<StoredExam>, Err> {
         created_at,
         admin_token_hash,
         suspended,
+        negative_score,
     }))
 }
 
@@ -365,6 +374,8 @@ pub struct PublishReq {
     end_at: Option<i64>,
     #[serde(rename = "durationMinutes")]
     duration_minutes: Option<i64>,
+    #[serde(rename = "negativeScore")]
+    negative_score: Option<f64>,
     /// image_id -> base64 payload. Only ids referenced by `questions` are stored.
     images: Option<HashMap<String, MediaPayload>>,
 }
@@ -433,9 +444,10 @@ pub async fn publish_handler(
     }
 
     let admin_token = gen_token();
+    let negative_score = req.negative_score.filter(|s| s.is_finite()).unwrap_or(0.0).clamp(0.0, 10.0);
     conn.execute(
-        "INSERT INTO exams (code, title, questions, start_at, end_at, duration_minutes, created_at, admin_token_hash, suspended) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0)",
-        params![code, title.trim(), questions_json, start_at, end_at, duration_minutes, now_ms(), sha256_hex(&admin_token)],
+        "INSERT INTO exams (code, title, questions, start_at, end_at, duration_minutes, created_at, admin_token_hash, suspended, negative_score) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9)",
+        params![code, title.trim(), questions_json, start_at, end_at, duration_minutes, now_ms(), sha256_hex(&admin_token), negative_score],
     )
     .map_err(|e| err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()))?;
 
@@ -563,7 +575,12 @@ pub async fn submit_handler(
                 total_score += points;
                 correct_count += 1;
             }
-            Some(false) => total_score += points,
+            Some(false) => {
+                total_score += points;
+                if exam.negative_score > 0.0 {
+                    score -= exam.negative_score * points;
+                }
+            }
             None => pending_count += 1,
         }
         graded.push(serde_json::json!({

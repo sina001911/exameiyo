@@ -6,6 +6,7 @@ import DateTimeField from '@/components/exam/DateTimeField.vue'
 const title = defineModel<string>('title', { required: true })
 const startAt = defineModel<string>('startAt', { required: true })
 const durationMinutes = defineModel<number>('durationMinutes', { required: true })
+const negativeScore = defineModel<number>('negativeScore', { default: 0 })
 
 
 const i18n = useI18nStore()
@@ -50,6 +51,11 @@ function setPreset(kind: 'now' | 'hour' | 'tomorrow8') {
         <ClockIcon class="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style="color: rgb(var(--md-on-surface-variant))" />
         <input v-model.number="durationMinutes" type="number" min="1" class="input-outlined w-full !pl-10" />
       </div>
+    </div>
+    <div>
+      <label class="text-label-sm">{{ i18n.t('pubFieldNegative') }}</label>
+      <input v-model.number="negativeScore" type="number" min="0" max="10" step="0.25" class="input-outlined w-full mt-1" />
+      <p class="text-body-sm mt-1" style="color: rgb(var(--md-on-surface-variant))">{{ i18n.t('pubFieldNegativeHint') }}</p>
     </div>
   </div>
 </template>

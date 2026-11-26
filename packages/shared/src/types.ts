@@ -274,6 +274,7 @@ export interface PublishExamRequest {
   startAt: number
   endAt: number
   durationMinutes: number
+  negativeScore?: number
   /** Self-hosted relay only: image id → base64 payload. Cloudflare ignores this. */
   images?: Record<string, { mime: string; data: string }>
 }
@@ -290,6 +291,7 @@ export interface PublishedExamInfo {
   startAt: number
   endAt: number
   durationMinutes: number
+  negativeScore?: number
 }
 
 export interface SubmitExamRequest {

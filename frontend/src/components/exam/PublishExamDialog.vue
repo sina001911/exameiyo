@@ -20,6 +20,7 @@ function toLocalInput(d: Date): string {
 const title = ref('')
 const startAt = ref(toLocalInput(new Date()))
 const durationMinutes = ref(60)
+const negativeScore = ref(0)
 const publishing = ref(false)
 const error = ref('')
 const result = ref<{ code: string; manageUrl: string } | null>(null)
@@ -41,6 +42,7 @@ async function handlePublish() {
       questions: props.questions,
       startAt: start,
       durationMinutes: durationMinutes.value,
+      negativeScore: negativeScore.value,
     })
     result.value = { code: res.code, manageUrl: res.manageUrl }
   } catch (e: any) {
@@ -70,7 +72,7 @@ async function copy(text: string, which: string) {
     <div class="card-filled w-full max-w-md sm:max-w-lg p-5 space-y-4">
       <template v-if="!result">
         <h2 class="text-title-lg">{{ i18n.t('pubDialogTitle') }}</h2>
-        <ScheduleFields v-model:title="title" v-model:start-at="startAt" v-model:duration-minutes="durationMinutes" />
+        <ScheduleFields v-model:title="title" v-model:start-at="startAt" v-model:duration-minutes="durationMinutes" v-model:negative-score="negativeScore" />
         <p v-if="error" class="text-sm" style="color: rgb(var(--md-error))">{{ error }}</p>
         <div class="flex gap-2 justify-end">
           <button class="btn-outlined" @click="emit('close')">{{ i18n.t('pubCancel') }}</button>

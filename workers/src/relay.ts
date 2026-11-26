@@ -53,6 +53,7 @@ interface ExamRow {
   created_at: number
   admin_token_hash: string
   suspended: number
+  negative_score?: number
 }
 
 interface ResultRow {
@@ -82,6 +83,7 @@ export async function readExam(db: D1Database, code: string): Promise<StoredExam
     createdAt: row.created_at,
     adminTokenHash: row.admin_token_hash,
     suspended: row.suspended,
+    negativeScore: typeof row.negative_score === 'number' ? row.negative_score : 0,
   }
   if (isExpired(exam)) {
     await db.batch([
@@ -170,12 +172,17 @@ export async function handlePublish(
 
   const adminToken = randomToken()
   const adminTokenHash = await sha256Hex(adminToken)
+  const negativeScore =
+    typeof (req as { negativeScore?: unknown }).negativeScore === 'number' &&
+    Number.isFinite((req as { negativeScore?: number }).negativeScore)
+      ? Math.min(10, Math.max(0, (req as { negativeScore: number }).negativeScore))
+      : 0
   await db.batch([
     db
       .prepare(
-        'INSERT INTO exams (code, title, questions, start_at, end_at, duration_minutes, created_at, admin_token_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO exams (code, title, questions, start_at, end_at, duration_minutes, created_at, admin_token_hash, negative_score) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
       )
-      .bind(code, title, payload, startAt, endAt, durationMinutes, Date.now(), adminTokenHash),
+      .bind(code, title, payload, startAt, endAt, durationMinutes, Date.now(), adminTokenHash, negativeScore),
     db
       .prepare(
         'INSERT INTO publish_limits (ip, day, count) VALUES (?, ?, 1) ON CONFLICT(ip, day) DO UPDATE SET count = count + 1',
@@ -326,7 +333,12 @@ export async function handleSubmit(
   const correctCount = objective.filter((g) => g.isCorrect === true).length
   const pendingCount = graded.filter((g) => g.isCorrect === null).length
   const pointsOf = (g: GradedQuestion) => (typeof g.question.score === 'number' && g.question.score > 0 ? g.question.score : 1)
-  const score = objective.filter((g) => g.isCorrect === true).reduce((s, g) => s + pointsOf(g), 0)
+  const negativeScore = typeof exam.negativeScore === 'number' && exam.negativeScore > 0 ? exam.negativeScore : 0
+  const earned = objective.filter((g) => g.isCorrect === true).reduce((s, g) => s + pointsOf(g), 0)
+  const penalty = negativeScore > 0
+    ? objective.filter((g) => g.isCorrect === false).reduce((s, g) => s + negativeScore * pointsOf(g), 0)
+    : 0
+  const score = Math.round((earned - penalty) * 100) / 100
   const totalScore = objective.reduce((s, g) => s + pointsOf(g), 0)
 
   const entry: ExamResultEntry = {

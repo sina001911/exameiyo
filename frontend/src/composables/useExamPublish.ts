@@ -26,6 +26,7 @@ export interface PublishExamInput {
   questions: Question[]
   startAt: number
   durationMinutes: number
+  negativeScore?: number
 }
 
 export interface PublishExamOutput {
@@ -90,6 +91,7 @@ export function useExamPublish() {
       startAt,
       endAt,
       durationMinutes: input.durationMinutes,
+      negativeScore: input.negativeScore,
       images,
     })
     publishedStore.add({
