@@ -8,6 +8,7 @@ import { matchPracticeFilter, reconcileMockConfig } from '@/utils/practiceFilter
 import { isMediaAvailable, putImage, pruneUnreferenced } from '@/utils/mediaStore'
 import { supportsLocalMedia } from '@/utils/capabilities'
 import { normalizeBanks, normalizeQuestion, normalizeSession } from '@/utils/dataCompat'
+import { findDuplicateGroups as dedupeFindDuplicateGroups, dedupeQuestions, type DuplicateGroup } from '@/utils/dedupe'
 import { gradeTrueFalse } from '@/utils/trueFalseAnswer'
 import { matchesFillBlank } from '@/utils/fillBlankAnswer'
 
@@ -513,6 +514,25 @@ export const usePracticeStore = defineStore('practice', () => {
     return false
   }
 
+  /** Returns groups of duplicate questions in a bank (by normalized stem). */
+  function findDuplicateGroups(bankId: string): DuplicateGroup[] {
+    const bank = getBank(bankId)
+    if (!bank) return []
+    return dedupeFindDuplicateGroups(bank.questions)
+  }
+
+  /** Removes later-duplicate questions from a bank; returns the count removed. */
+  function dedupeBank(bankId: string): number {
+    const index = banks.value.findIndex(b => b.id === bankId)
+    if (index < 0) return 0
+    const { unique, removed } = dedupeQuestions(banks.value[index]!.questions)
+    if (removed > 0) {
+      banks.value[index]!.questions = unique
+      saveBanks(banks.value)
+    }
+    return removed
+  }
+
   function clearSession() {
     session.value = null
     saveSession(null)
@@ -699,6 +719,8 @@ export const usePracticeStore = defineStore('practice', () => {
     clearSession,
     getElapsedTime,
     formatTime,
+    findDuplicateGroups,
+    dedupeBank,
     importCSV,
     importExcelFile,
     applyImportMapping,
