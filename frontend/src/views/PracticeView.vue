@@ -61,6 +61,8 @@ const showImportDialog = ref(false)
 const showDeleteConfirm = ref(false)
 const showClearSessionConfirm = ref(false)
 const deleteBankId = ref<string | null>(null)
+const deleteConfirmBankId = ref<string | null>(null)
+const deleteConfirmType = ref<string | null>(null)
 const showSubmitConfirm = ref(false)
 const showAnswerSheet = ref(false)
 const autoAdvancing = ref(false)
@@ -73,6 +75,7 @@ const aiExplainError = ref<string | null>(null)
 let explainAbort: AbortController | null = null
 const elapsedText = ref('')
 const showWrongSortDialog = ref(false)
+const showDuplicateDialog = ref(false)
 const wrongSort = ref<WrongSort>('count-desc')
 const wrongToast = ref<string | null>(null)
 const savedMainSession = ref<any>(null)
@@ -415,6 +418,33 @@ function handleManageWrong(bankId: string) {
   selectedBankId.value = bankId
   practiceFilter.value = {}
   showWrongSortDialog.value = true
+}
+
+function handleDetectDuplicates(bankId: string) {
+  selectedBankId.value = bankId
+  practiceFilter.value = {}
+  showDuplicateDialog.value = true
+}
+
+function handleRemoveDuplicates(bankId: string) {
+  selectedBankId.value = bankId
+  practiceFilter.value = {}
+  const bank = practiceStore.getBank(bankId)
+  if (!bank) return
+  const groups = practiceStore.findDuplicateGroups(bankId)
+  if (groups.length === 0) return
+  // Show confirmation dialog
+  showDeleteConfirm.value = true
+  deleteConfirmBankId.value = bankId
+  deleteConfirmType.value = 'duplicates'
+}
+
+function confirmRemoveDuplicates() {
+  practiceStore.dedupeBank(deleteConfirmBankId.value ?? '')
+  showDeleteConfirm.value = false
+  deleteConfirmBankId.value = null
+  deleteConfirmType.value = null
+  showToast(i18n.t('practiceDuplicateRemove'))
 }
 
 function showToast(msg: string) {
@@ -860,6 +890,8 @@ function handleBack() {
         @delete="handleDelete"
         @import="showImportDialog = true"
         @manage-wrong="handleManageWrong"
+        @detect-duplicates="handleDetectDuplicates"
+        @remove-duplicates="handleRemoveDuplicates"
       />
     </template>
 
@@ -1093,6 +1125,24 @@ function handleBack() {
             <button class="btn-outlined flex-1" @click="showDeleteConfirm = false">{{ i18n.t('btnBack') }}</button>
             <button class="btn-filled flex-1" :style="{ backgroundColor: 'rgb(var(--md-error))', color: 'rgb(var(--md-on-error))' }" @click="confirmDelete">
               {{ i18n.t('practiceDeleteBank') }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Transition>
+
+    <!-- Remove Duplicates Confirm Dialog -->
+    <Transition name="scale">
+      <div v-if="showDeleteConfirm && deleteConfirmType === 'duplicates'" class="scrim flex items-center justify-center p-4" @click.self="showDeleteConfirm = false">
+        <div class="card-elevated w-full max-w-sm p-5 text-center">
+          <ExclamationTriangleIcon class="w-10 h-10 mx-auto mb-3" :style="{ color: 'rgb(var(--md-warning))' }" />
+          <div class="text-title-sm mb-1" :style="{ color: 'rgb(var(--md-on-surface))' }">
+            {{ i18n.t('practiceDuplicateConfirm') }}
+          </div>
+          <div class="flex gap-3 mt-4">
+            <button class="btn-outlined flex-1" @click="showDeleteConfirm = false">{{ i18n.t('btnBack') }}</button>
+            <button class="btn-filled flex-1" :style="{ backgroundColor: 'rgb(var(--md-primary))', color: 'rgb(var(--md-on-primary))' }" @click="confirmRemoveDuplicates">
+              {{ i18n.t('practiceDuplicateRemove') }}
             </button>
           </div>
         </div>

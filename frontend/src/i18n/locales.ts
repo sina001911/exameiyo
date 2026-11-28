@@ -262,6 +262,7 @@ export interface LocaleMessages {
   practiceBackToBanks: string
   practiceDeleteBank: string
   practiceDeleteConfirm: string
+  practiceDuplicateConfirm: string
   practiceSelfCheck: string
   practiceSelfCheckHint: string
   practiceSaveAsBank: string
@@ -287,6 +288,10 @@ export interface LocaleMessages {
   practiceWrongPractice: string
   practiceContinue: string
   practiceEnterBank: string
+  practiceDetectDuplicates: string
+  practiceDuplicateGroups: string
+  practiceDuplicateRemove: string
+  practiceDuplicateKept: string
   practiceCancel: string
   practiceClear: string
   practiceClearProgress: string
@@ -945,6 +950,11 @@ export const zh: LocaleMessages = {
   practiceWrongPractice: '错题重练',
   practiceContinue: '继续',
   practiceEnterBank: '进入题库',
+  practiceDetectDuplicates: '检测到重复项',
+  practiceDuplicateGroups: '重复组',
+  practiceDuplicateRemove: '删除重复项',
+  practiceDuplicateKept: '保留原始',
+  practiceDuplicateConfirm: '确定要删除重复题目吗？',
   practiceCancel: '取消',
   practiceClear: '清除',
   practiceClearProgress: '清除练习进度',
@@ -1900,6 +1910,11 @@ export const zhTW: LocaleMessages = {
   practiceDoneCount: "已做 {a}/{t} 題",
   practiceClearRecords: "清除做題記錄",
   practiceClearRecordsMsg: "將清除該題庫在順序、隨機等所有模式下的做題記錄，且無法復原。確定繼續？",
+  practiceDetectDuplicates: '檢測到重複項',
+  practiceDuplicateGroups: '重複組',
+  practiceDuplicateRemove: '刪除重複項',
+  practiceDuplicateKept: '保留原始',
+  practiceDuplicateConfirm: '確定要刪除重複的問題嗎？',
 }
 
 export const en: LocaleMessages = {
@@ -2188,6 +2203,7 @@ export const en: LocaleMessages = {
   practiceBackToBanks: 'Back to Banks',
   practiceDeleteBank: 'Delete',
   practiceDeleteConfirm: 'Are you sure you want to delete this bank?',
+  practiceDuplicateConfirm: 'Are you sure you want to remove the duplicate questions?',
   practiceSelfCheck: 'Self Check',
   practiceSelfCheckHint: 'The correct answer is shown. Please judge your own answer.',
   practiceSaveAsBank: 'Save as Bank',
@@ -2213,6 +2229,10 @@ export const en: LocaleMessages = {
   practiceWrongPractice: 'Practice Wrong Questions',
   practiceContinue: 'Continue',
   practiceEnterBank: 'Enter Bank',
+  practiceDetectDuplicates: 'Detect duplicates',
+  practiceDuplicateGroups: 'Duplicate groups',
+  practiceDuplicateRemove: 'Remove duplicates',
+  practiceDuplicateKept: 'Keep original',
   practiceCancel: 'Cancel',
   practiceClear: 'Clear',
   practiceClearProgress: 'Clear Practice Progress',
@@ -3168,6 +3188,11 @@ export const ja: LocaleMessages = {
   practiceDoneCount: "完了 {a}/{t}",
   practiceClearRecords: "学習記録を消去",
   practiceClearRecordsMsg: "この問題集の順序・ランダムなど全モードの学習記録を消去します。元に戻せません。続行しますか？",
+  practiceDetectDuplicates: '重複の検出',
+  practiceDuplicateGroups: '重複グループ',
+  practiceDuplicateRemove: '重複の削除',
+  practiceDuplicateKept: '元のまま',
+  practiceDuplicateConfirm: '重複を削除しても良いですか？',
 }
 
 export const ko: LocaleMessages = {
@@ -3203,6 +3228,11 @@ export const ko: LocaleMessages = {
   cliState: '마운트 상태',
   cliCommand: '명령',
   cliBundled: '내장 CLI',
+  practiceDetectDuplicates: '중복 검색',
+  practiceDuplicateGroups: '중복 그룹',
+  practiceDuplicateRemove: '중복 제거',
+  practiceDuplicateKept: '원본 유지',
+  practiceDuplicateConfirm: '중복 제거해도 괜찮으신가요?',
   cliConflict: '같은 이름의 명령',
   cliManual: '수동 설치 명령',
   cliFullPath: 'CLI 전체 경로',
@@ -3822,6 +3852,11 @@ export const es: LocaleMessages = {
   mcpBridge: 'Sesión de la app',
   mcpConnected: 'Conectada',
   mcpDisconnected: 'Desconectada',
+  practiceDetectDuplicates: 'Detectar duplicados',
+  practiceDuplicateGroups: 'Grupos de duplicados',
+  practiceDuplicateRemove: 'Eliminar duplicados',
+  practiceDuplicateKept: 'Mantener original',
+  practiceDuplicateConfirm: '¿Estás seguro de querer eliminar las preguntas duplicadas?',
   mcpCopyCommand: 'Copiar instrucciones de conexión',
   mcpSecurityHint: 'El token otorga control total: no lo compartas.',
   mcpInstallTitle: 'Instrucciones para tu IA',
@@ -5068,6 +5103,11 @@ export const fr: LocaleMessages = {
   learnSearchFailed: "Échec de la recherche web ; réponse à partir des connaissances du modèle",
   learnRestart: "Recommencer la conversation",
   practiceDoneCount: "{a}/{t} terminées",
+  practiceDetectDuplicates: "Détecter les doublons",
+  practiceDuplicateGroups: "Groupes de doublons",
+  practiceDuplicateRemove: "Supprimer les doublons",
+  practiceDuplicateKept: "Garder l'original",
+  practiceDuplicateConfirm: "Êtes-vous sûr de vouloir supprimer les questions en double ?",
   practiceClearRecords: "Effacer la progression",
   practiceClearRecordsMsg: "Cela efface la progression de ce banc dans tous les modes (séquentiel, aléatoire, etc.). Action irréversible. Continuer ?",
 }
@@ -5703,6 +5743,11 @@ export const de: LocaleMessages = {
   learnRestart: "Unterhaltung neu starten",
   practiceDoneCount: "{a}/{t} erledigt",
   practiceClearRecords: "Fortschritt löschen",
+  practiceDetectDuplicates: "Duplikate erkennen",
+  practiceDuplicateGroups: "Duplikatgruppen",
+  practiceDuplicateRemove: "Duplikate entfernen",
+  practiceDuplicateKept: "Original beibehalten",
+  practiceDuplicateConfirm: "Soll ich doppelte Fragen entfernen?",
   practiceClearRecordsMsg: "Dies löscht den Fortschritt dieser Sammlung in allen Modi (sequenziell, zufällig usw.). Nicht rückgängig machbar. Fortfahren?",
 }
 
@@ -6337,7 +6382,12 @@ export const ru: LocaleMessages = {
   learnRestart: "Начать разговор заново",
   practiceDoneCount: "Выполнено {a}/{t}",
   practiceClearRecords: "Очистить прогресс",
+  practiceDetectDuplicates: "Поиск дубликатов",
+  practiceDuplicateGroups: "Groups of duplicates",
+  practiceDuplicateRemove: "Удалить дубликаты",
+  practiceDuplicateKept: "Оставить оригинал",
   practiceClearRecordsMsg: "Это очистит прогресс по этому банку во всех режимах (последовательный, случайный и др.). Отменить нельзя. Продолжить?",
+  practiceDuplicateConfirm: 'are you sure you want to remove the duplicate questions?',
 }
 
 export const ar: LocaleMessages = {
@@ -6418,6 +6468,10 @@ export const ar: LocaleMessages = {
   scratchpadOpen: 'فتح المسودة',
   scratchpadClose: 'إغلاق المسودة',
   practiceUnchaptered: "بلا فصل",
+  practiceDetectDuplicates: "بحث عن دوبلوك",
+  practiceDuplicateGroups: "Groups of duplicates",
+  practiceDuplicateRemove: "حذف الدوبلوك",
+  practiceDuplicateKept: "حتفظ بالأصل",
   practiceChapterImportHint: "أضف عمود Chapter إلى CSV/XLSX لتجميع الأسئلة حسب الاسم. تبقى الملفات بلا فصول مدعومة.",
   genAutoChapter: "تصنيف الفصول بالذكاء الاصطناعي",
   genAutoChapterHint: "يحدد فصل كل سؤال حسب المادة؛ حقل الموضوع يحدد نطاق الأسئلة فقط.",
@@ -7611,6 +7665,11 @@ export const fa: LocaleMessages = {
   practiceDoneCount: '{n} سوال حل شد',
   practiceClearRecords: 'پاک کردن رکوردها',
   practiceClearRecordsMsg: 'تمام رکوردهای تمرین پاک می‌شود',
+  practiceDetectDuplicates: 'جستجوی دوبلوک',
+  practiceDuplicateGroups: 'گروه‌های دوبلوک',
+  practiceDuplicateRemove: 'حذف دوبلوک',
+  practiceDuplicateKept: ' сохitung الأرثوذكسي',
+  practiceDuplicateConfirm: 'آيا انت واثق من تريد حذف الأسئلة المكررة؟',
 }
 
 export const SUPPORTED_LOCALES: LocaleOption[] = [

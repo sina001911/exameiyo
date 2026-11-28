@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18nStore } from '@/stores/i18n'
 import { useWrongQuestionsStore } from '@/stores/wrongQuestions'
+import { usePracticeStore } from '@/stores/practice'
 import { exportBank, type BankExportFormat } from '@/composables/useBankExport'
 import type { QuestionBank } from '@exameow/shared'
 import {
@@ -18,20 +19,23 @@ import { isAndroid } from '@/utils/platform'
 import { supportsLocalMedia } from '@/utils/capabilities'
 import { TEMPLATE_COPY } from '@/utils/templateSchema'
 
-const props = defineProps<{
-  banks: QuestionBank[]
-  selectedId: string | null
-}>()
-
 const emit = defineEmits<{
   (e: 'select', id: string): void
   (e: 'delete', id: string): void
   (e: 'import'): void
   (e: 'manageWrong', bankId: string): void
+  (e: 'detectDuplicates', bankId: string): void
+  (e: 'removeDuplicates', bankId: string): void
+}>()
+
+const props = defineProps<{
+  banks: QuestionBank[]
+  selectedId: string | null
 }>()
 
 const i18n = useI18nStore()
 const wrongStore = useWrongQuestionsStore()
+const practiceStore = usePracticeStore()
 
 const templateExportSuccess = ref('')
 const templateExportFilePath = ref('')
@@ -102,6 +106,18 @@ async function handleExportBank(bank: QuestionBank, format: BankExportFormat) {
 const sourceLabel = (source: string): string => {
   if (source === 'ai-generated') return i18n.t('practiceSourceAI')
   return i18n.t('practiceSourceImport')
+}
+
+function getDuplicateInfo(bankId: string) {
+  const practiceStore = usePracticeStore()
+  const groups = practiceStore.findDuplicateGroups(bankId)
+  if (!groups || groups.length === 0) return null
+  const totalAffected = groups.reduce((sum, g) => sum + g.indices.length, 0)
+  return {
+    groups,
+    totalAffected,
+    hasDuplicates: groups.length > 0,
+  }
 }
 
 const formatDate = (ts: number): string => {
@@ -228,6 +244,18 @@ async function handleShareTemplate() {
 }
 
 const hasExportMessage = computed(() => templateExportSuccess.value || templateExportError.value)
+
+const duplicatesInfo = computed(() => {
+  const bankId = props.selectedId ?? ''
+  if (!bankId) return { hasDuplicates: false, groups: [], totalAffected: 0 }
+  return getDuplicateInfo(bankId)
+})
+
+const duplicateGroupCount = computed(() => {
+  if (!props.selectedId) return 0
+  const groups = practiceStore.findDuplicateGroups(props.selectedId)
+  return groups.length
+})
 </script>
 
 <template>
@@ -312,6 +340,13 @@ const hasExportMessage = computed(() => templateExportSuccess.value || templateE
             <span>{{ i18n.t('practiceQuestions', { n: bank.questions.length }) }}</span>
             <span class="w-1 h-1 rounded-full hidden sm:block" :style="{ backgroundColor: 'rgb(var(--md-on-surface-muted))' }" />
             <span>{{ sourceLabel(bank.source) }}</span>
+            <span
+              v-if="duplicateGroupCount > 0"
+              class="ml-2 inline-flex items-center rounded-full bg-[rgb(var(--md-primary)/0.12)] text-[rgb(var(--md-primary))] text-xs px-2 py-0.5"
+            >
+              <ClockIcon class="w-1.5 h-1.5 mr-0.5" />
+              {{ duplicateGroupCount }} group(s)
+            </span>
             <span class="w-1 h-1 rounded-full hidden sm:block" :style="{ backgroundColor: 'rgb(var(--md-on-surface-muted))' }" />
             <span class="flex items-center gap-1">
               <ClockIcon class="w-3 h-3 sm:w-3.5 sm:h-3.5" />
@@ -386,6 +421,23 @@ const hasExportMessage = computed(() => templateExportSuccess.value || templateE
           >
             <ExclamationTriangleIcon class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span class="truncate">{{ i18n.t('practiceWrongPractice') }}</span>
+          </button>
+          <button
+            v-if="!wrongStore.hasWrongQuestions(bank.id)"
+            class="btn-tonal !h-8 sm:!h-9 text-xs sm:text-sm !px-3 sm:!px-4 shrink-0 max-w-full"
+            :style="{ borderColor: 'rgb(var(--md-primary))', color: 'rgb(var(--md-primary))' }"
+            @click.stop="emit('detectDuplicates', bank.id)"
+          >
+            <ExclamationTriangleIcon class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span class="truncate">{{ i18n.t('practiceDetectDuplicates') }}</span>
+          </button>
+          <button
+            v-if="duplicatesInfo?.hasDuplicates"
+            class="btn-filled !h-8 sm:!h-9 text-xs sm:text-sm !px-3 sm:!px-4 shrink-0 max-w-full"
+            @click.stop="emit('removeDuplicates', bank.id)"
+          >
+            <TrashIcon class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span class="truncate">{{ i18n.t('practiceDuplicateRemove') }}</span>
           </button>
           <button
             class="btn-filled !h-8 sm:!h-9 text-xs sm:text-sm !px-3 sm:!px-4 shrink-0 max-w-full"

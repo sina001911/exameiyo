@@ -531,6 +531,69 @@ export const usePracticeStore = defineStore('practice', () => {
       saveBanks(banks.value)
     }
     return removed
+/** Undo stack for bank modifications (dedupe, delete, etc.) */
+const UNDO_STORAGE_KEY = 'exameow-undo-stack'
+
+/** Load the undo stack from localStorage */
+function loadUndoStack(): Array<{ bankId: string; timestamp: number; questions: any[] }> {
+  try {
+    const raw = localStorage.getItem(UNDO_STORAGE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed)) return parsed
+    return []
+  } catch {
+    return []
+  }
+}
+
+/** Save the undo stack to localStorage */
+function saveUndoStack(stack: Array<{ bankId: string; timestamp: number; questions: any[] }>) {
+  try {
+    localStorage.setItem(UNDO_STORAGE_KEY, JSON.stringify(stack))
+  } catch {}
+}
+
+/** Save the current bank state to the undo stack before a modification */
+function saveUndoState(bankId: string) {
+  const stack = loadUndoStack()
+  const bank = banks.value.find(b => b.id === bankId)
+  if (!bank) return
+  // Remove any existing entries for this bankId (only keep the latest)
+  const filtered = stack.filter(e => e.bankId !== bankId)
+  const entry = {
+    bankId,
+    timestamp: Date.now(),
+    questions: JSON.parse(JSON.stringify(bank.questions)) // deep copy
+  }
+  stack.push(entry)
+  // Keep only the last 20 entries to avoid excessive storage
+  const newStack = stack.slice(-20)
+  saveUndoStack(newStack)
+}
+
+/** Undo the last bank modification */
+function undoBank(bankId: string) {
+  const stack = loadUndoStack()
+  const entry = stack.find(e => e.bankId === bankId)
+  if (!entry) return false
+
+  // Restore the previous state
+  const currentBanks = banks.value // TypeScript can prove this is defined here
+  const bankIndex = currentBanks.findIndex(b => b.id === bankId)
+  if (bankIndex < 0) return false
+
+  // Restore the previous state
+  currentBanks[bankIndex].questions = entry.questions
+  saveBanks(currentBanks)
+
+  // Remove the entry from the stack
+  const newStack = stack.filter(e => e.bankId !== bankId)
+  saveUndoStack(newStack)
+  return true
+}
+
+
   }
 
   function clearSession() {
