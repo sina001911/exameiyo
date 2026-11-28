@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import type { Ref } from 'vue'
 import type { QuestionBank, PracticeSession, PracticeMode, MockExamConfig, Question, PracticeFilter } from '@exameow/shared'
 import { analyzeCSV, analyzeExcel, parseWithMapping } from '@/utils/importParser'
 import type { ColumnMapping, ImportAnalysis, StoredImportImage } from '@/utils/importParser'
@@ -573,18 +574,19 @@ function saveUndoState(bankId: string) {
 }
 
 /** Undo the last bank modification */
-function undoBank(bankId: string) {
+function undoBank(bankId: string, banksRef: Ref<QuestionBank[]>): boolean {
   const stack = loadUndoStack()
   const entry = stack.find(e => e.bankId === bankId)
   if (!entry) return false
 
   // Restore the previous state
-  const currentBanks = banks.value // TypeScript can prove this is defined here
+  const currentBanks = banksRef.value // TypeScript can now prove this is defined
   const bankIndex = currentBanks.findIndex(b => b.id === bankId)
   if (bankIndex < 0) return false
 
   // Restore the previous state
-  currentBanks[bankIndex].questions = entry.questions
+  const bankToRestore = currentBanks[bankIndex]!
+  bankToRestore.questions = entry.questions
   saveBanks(currentBanks)
 
   // Remove the entry from the stack

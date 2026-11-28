@@ -76,6 +76,9 @@ let explainAbort: AbortController | null = null
 const elapsedText = ref('')
 const showWrongSortDialog = ref(false)
 const showDuplicateDialog = ref(false)
+const duplicatePreviewGroups = ref<{ key: string; indices: number[]; questions: any[] }[]>([])
+const duplicateStrategy = ref<'first' | 'last' | 'most-answered'>('first')
+const undoStack = ref<{ bankId: string; questions: any[]; removedIndices: number[] }[]>([])
 const wrongSort = ref<WrongSort>('count-desc')
 const wrongToast = ref<string | null>(null)
 const savedMainSession = ref<any>(null)
@@ -423,6 +426,14 @@ function handleManageWrong(bankId: string) {
 function handleDetectDuplicates(bankId: string) {
   selectedBankId.value = bankId
   practiceFilter.value = {}
+  const bank = practiceStore.getBank(bankId)
+  if (!bank) return
+  const groups = practiceStore.findDuplicateGroups(bankId)
+  duplicatePreviewGroups.value = groups.map(g => ({
+    key: g.key,
+    indices: g.indices,
+    questions: g.indices.map(i => bank.questions[i]!),
+  }))
   showDuplicateDialog.value = true
 }
 
@@ -433,18 +444,80 @@ function handleRemoveDuplicates(bankId: string) {
   if (!bank) return
   const groups = practiceStore.findDuplicateGroups(bankId)
   if (groups.length === 0) return
-  // Show confirmation dialog
-  showDeleteConfirm.value = true
-  deleteConfirmBankId.value = bankId
-  deleteConfirmType.value = 'duplicates'
+  duplicatePreviewGroups.value = groups.map(g => ({
+    key: g.key,
+    indices: g.indices,
+    questions: g.indices.map(i => bank.questions[i]!),
+  }))
+  showDuplicateDialog.value = true
 }
 
 function confirmRemoveDuplicates() {
-  practiceStore.dedupeBank(deleteConfirmBankId.value ?? '')
-  showDeleteConfirm.value = false
-  deleteConfirmBankId.value = null
-  deleteConfirmType.value = null
+  const bankId = selectedBankId.value
+  if (!bankId) return
+  const bank = practiceStore.getBank(bankId)
+  if (!bank) return
+
+  // Determine which indices to remove based on strategy
+  const toRemove = new Set<number>()
+  for (const group of duplicatePreviewGroups.value) {
+    if (group.indices.length <= 1) continue
+    let keepIdx = group.indices[0]!
+    if (duplicateStrategy.value === 'last') {
+      keepIdx = group.indices[group.indices.length - 1]!
+    } else if (duplicateStrategy.value === 'most-answered') {
+      // Keep the one with most progress (submitted = true)
+      let mostAnswered = -1
+      for (const idx of group.indices) {
+        const q = bank.questions[idx]!
+        const progress = practiceStore.getQuestionProgress(bankId, q.id)
+        if (progress?.submitted && mostAnswered < 0) mostAnswered = idx
+      }
+      if (mostAnswered >= 0) keepIdx = mostAnswered
+    }
+    for (const idx of group.indices) {
+      if (idx !== keepIdx) toRemove.add(idx)
+    }
+  }
+
+  if (toRemove.size === 0) {
+    showDuplicateDialog.value = false
+    return
+  }
+
+  // Save to undo stack before removing
+  const removedQuestions: any[] = []
+  const removedIndices: number[] = []
+  for (const idx of toRemove) {
+    removedQuestions.push(bank.questions[idx]!)
+    removedIndices.push(idx)
+  }
+  undoStack.value.push({ bankId, questions: removedQuestions, removedIndices })
+
+  // Remove from bank (descending order to preserve indices)
+  const sortedIndices = [...toRemove].sort((a, b) => b - a)
+  for (const idx of sortedIndices) {
+    bank.questions.splice(idx, 1)
+  }
+  practiceStore.updateBank(bankId, { questions: bank.questions })
+
+  showDuplicateDialog.value = false
+  duplicatePreviewGroups.value = []
   showToast(i18n.t('practiceDuplicateRemove'))
+}
+
+function undoRemoveDuplicates() {
+  const last = undoStack.value.pop()
+  if (!last) return
+  const bank = practiceStore.getBank(last.bankId)
+  if (!bank) return
+  // Restore questions at their original indices (ascending order)
+  const sorted = [...last.removedIndices].sort((a, b) => a - b)
+  for (let i = 0; i < sorted.length; i++) {
+    bank.questions.splice(sorted[i]!, 0, last.questions[i]!)
+  }
+  practiceStore.updateBank(last.bankId, { questions: bank.questions })
+  showToast(i18n.t('practiceDuplicateKept'))
 }
 
 function showToast(msg: string) {
@@ -1131,19 +1204,55 @@ function handleBack() {
       </div>
     </Transition>
 
-    <!-- Remove Duplicates Confirm Dialog -->
+    <!-- Duplicate Preview Dialog -->
     <Transition name="scale">
-      <div v-if="showDeleteConfirm && deleteConfirmType === 'duplicates'" class="scrim flex items-center justify-center p-4" @click.self="showDeleteConfirm = false">
-        <div class="card-elevated w-full max-w-sm p-5 text-center">
-          <ExclamationTriangleIcon class="w-10 h-10 mx-auto mb-3" :style="{ color: 'rgb(var(--md-warning))' }" />
-          <div class="text-title-sm mb-1" :style="{ color: 'rgb(var(--md-on-surface))' }">
-            {{ i18n.t('practiceDuplicateConfirm') }}
-          </div>
-          <div class="flex gap-3 mt-4">
-            <button class="btn-outlined flex-1" @click="showDeleteConfirm = false">{{ i18n.t('btnBack') }}</button>
-            <button class="btn-filled flex-1" :style="{ backgroundColor: 'rgb(var(--md-primary))', color: 'rgb(var(--md-on-primary))' }" @click="confirmRemoveDuplicates">
-              {{ i18n.t('practiceDuplicateRemove') }}
+      <div v-if="showDuplicateDialog" class="scrim flex items-center justify-center p-4" @click.self="showDuplicateDialog = false">
+        <div class="card-elevated w-full max-w-2xl max-h-[80vh] overflow-y-auto p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div class="text-title-sm" :style="{ color: 'rgb(var(--md-on-surface))' }">
+              {{ i18n.t('practiceDuplicateGroups') }} ({{ duplicatePreviewGroups.length }})
+            </div>
+            <button class="btn-icon !w-8 !h-8" @click="showDuplicateDialog = false">
+              <XMarkIcon class="w-5 h-5" :style="{ color: 'rgb(var(--md-on-surface-variant))' }" />
             </button>
+          </div>
+
+          <!-- Strategy selector -->
+          <div class="flex items-center gap-2 mb-4 p-3 rounded-xl" :style="{ backgroundColor: 'rgb(var(--md-surface-container))' }">
+            <span class="text-body-sm" :style="{ color: 'rgb(var(--md-on-surface-variant))' }">Keep:</span>
+            <button
+              v-for="s in [{ v: 'first', l: 'First' }, { v: 'last', l: 'Last' }, { v: 'most-answered', l: 'Most Answered' }]"
+              :key="s.v"
+              class="btn-tonal !h-7 !px-3 !text-xs"
+              :style="duplicateStrategy === s.v ? { backgroundColor: 'rgb(var(--md-primary))', color: 'rgb(var(--md-on-primary))' } : {}"
+              @click="duplicateStrategy = s.v as any"
+            >{{ s.l }}</button>
+          </div>
+
+          <!-- Duplicate groups -->
+          <div v-if="duplicatePreviewGroups.length === 0" class="text-center py-8 text-body-sm" :style="{ color: 'rgb(var(--md-on-surface-variant))' }">
+            {{ i18n.t('practiceDuplicateKept') }}
+          </div>
+          <div v-else class="space-y-4">
+            <div v-for="(group, gi) in duplicatePreviewGroups" :key="gi" class="rounded-xl overflow-hidden" :style="{ border: '1px solid rgb(var(--md-outline))' }">
+              <div class="px-3 py-2 text-body-sm font-medium" :style="{ backgroundColor: 'rgb(var(--md-surface-container-high))', color: 'rgb(var(--md-on-surface))' }">
+                Group {{ gi + 1 }} — {{ group.indices.length }} questions
+              </div>
+              <div v-for="(q, qi) in group.questions" :key="qi" class="px-3 py-2 text-body-sm border-t" :style="{ borderColor: 'rgb(var(--md-outline))', color: 'rgb(var(--md-on-surface-variant))' }">
+                <span class="font-mono text-xs mr-2" :style="{ color: 'rgb(var(--md-primary))' }">Q{{ group.indices[qi]! + 1 }}</span>
+                <span class="line-clamp-2">{{ q.stem?.substring(0, 120) || '(no stem)' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3 mt-5">
+            <button class="btn-outlined flex-1" @click="showDuplicateDialog = false">{{ i18n.t('btnBack') }}</button>
+            <button
+              v-if="duplicatePreviewGroups.length > 0"
+              class="btn-filled flex-1"
+              :style="{ backgroundColor: 'rgb(var(--md-primary))', color: 'rgb(var(--md-on-primary))' }"
+              @click="confirmRemoveDuplicates"
+            >{{ i18n.t('practiceDuplicateRemove') }} ({{ duplicatePreviewGroups.reduce((s, g) => s + g.indices.length - 1, 0) }})</button>
           </div>
         </div>
       </div>

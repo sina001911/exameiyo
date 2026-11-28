@@ -6468,10 +6468,6 @@ export const ar: LocaleMessages = {
   scratchpadOpen: 'فتح المسودة',
   scratchpadClose: 'إغلاق المسودة',
   practiceUnchaptered: "بلا فصل",
-  practiceDetectDuplicates: "بحث عن دوبلوك",
-  practiceDuplicateGroups: "Groups of duplicates",
-  practiceDuplicateRemove: "حذف الدوبلوك",
-  practiceDuplicateKept: "حتفظ بالأصل",
   practiceChapterImportHint: "أضف عمود Chapter إلى CSV/XLSX لتجميع الأسئلة حسب الاسم. تبقى الملفات بلا فصول مدعومة.",
   genAutoChapter: "تصنيف الفصول بالذكاء الاصطناعي",
   genAutoChapterHint: "يحدد فصل كل سؤال حسب المادة؛ حقل الموضوع يحدد نطاق الأسئلة فقط.",
@@ -7026,6 +7022,11 @@ export const ar: LocaleMessages = {
   practiceDoneCount: "اكتمل {a}/{t}",
   practiceClearRecords: "مسح التقدم",
   practiceClearRecordsMsg: "سيؤدي هذا إلى مسح تقدم هذا البنك في جميع الأوضاع (التسلسلي، العشوائي، وغيرها). لا يمكن التراجع. هل تريد المتابعة؟",
+  practiceDetectDuplicates: "كشف التكرار",
+  practiceDuplicateGroups: "مجموعات التكرار",
+  practiceDuplicateRemove: "إزالة التكرار",
+  practiceDuplicateKept: "الاحتفاظ بالأصل",
+  practiceDuplicateConfirm: "هل أنت متأكد أنك تريد إزالة الأسئلة المكررة؟",
 }
 
 export interface LocaleOption {
