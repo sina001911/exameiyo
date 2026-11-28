@@ -516,10 +516,10 @@ export const usePracticeStore = defineStore('practice', () => {
   }
 
   /** Returns groups of duplicate questions in a bank (by normalized stem). */
-  function findDuplicateGroups(bankId: string): DuplicateGroup[] {
+  function findDuplicateGroups(bankId: string, threshold = 1.0): DuplicateGroup[] {
     const bank = getBank(bankId)
     if (!bank) return []
-    return dedupeFindDuplicateGroups(bank.questions)
+    return dedupeFindDuplicateGroups(bank.questions, threshold)
   }
 
   /** Removes later-duplicate questions from a bank; returns the count removed. */
